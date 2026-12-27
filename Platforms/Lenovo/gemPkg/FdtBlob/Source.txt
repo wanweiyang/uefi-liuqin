@@ -1,0 +1,5 @@
+gem.dtb = stock base DTB "CapeP SoC" extracted from official firmware
+TB610FU_ROW_OPEN_USER_Q00002.0_V_ZUI_17.1.079_ST_250513/image/vendor_boot.img
+(appended after vendor_ramdisk, offset 12222516, 585796 bytes, 3129 nodes).
+Board overlay "Cape QRD with PM8008" lives in dtbo.img entry 16 and is not merged here yet.
+See gem-port/dump/fw/ and gem-port/UniXNU-gem/docs/00-hardware-inventory.md section 9.

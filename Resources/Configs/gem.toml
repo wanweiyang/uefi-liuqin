@@ -1,0 +1,37 @@
+#
+# gem (Lenovo ThinkBook Plus Gen 5 Hybrid Tab / TB610FU, SM8475) - Mu-Silicium device build config
+# Derived from liuqin.toml (same SM8475 family, pong/liuqin/sheng FD window 0xA7100000 + 0x300000).
+# TODO: confirm the UEFI FD window from gem's own uefiplat.cfg (uefi_a/uefi.elf) once extracted.
+#
+[boot_shim]
+requires_kernel_header = true
+
+#
+# UEFI FD Configs
+#
+[uefi_fd]
+# Inside the stock 4 MiB "UEFI FD" window at 0xA7000000 from liuqin's
+# uefiplat.cfg (OS3.0.7.0.VMYCNXM): 0xA7000000+0x100000 is FD Reserved and
+# 0xA7400000+0x200000 is UEFI FD Reserved, so the volume itself goes at
+# 0xA7100000 with 3 MiB -- the placement pong, sheng and Document97/uefi-liuqin
+# all use. Placing it at 0xA7000000 with 6 MiB, as this file used to, ran over
+# both reserved regions.
+base = 0xA7100000
+size = 0x300000
+
+#
+# Android Boot Image Kernel Configs
+#
+[boot_image_kernel]
+kernel_compression = "gzip"
+append_dtb         = true
+
+#
+# Android Boot Image Configs
+#
+[boot_image]
+header_version = 4
+base = 0x00000000
+kernel_offset = 0x00008000
+tags_offset = 0x01e00000
+pagesize = 4096
