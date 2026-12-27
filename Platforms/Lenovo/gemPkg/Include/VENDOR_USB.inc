@@ -3,45 +3,45 @@
 # USB function path needs are included here. Add one at a time when something is missing.
 
 # --- platform services the vendor drivers sit on ---
-  INF Binaries/gem/Modules/ChipInfo/ChipInfo.inf
-  INF Binaries/gem/Modules/PlatformInfoDxeDriver/PlatformInfoDxeDriver.inf
-  INF Binaries/gem/Modules/EnvDxe/EnvDxe.inf
-  INF Binaries/gem/Modules/DALSys/DALSys.inf
-  INF Binaries/gem/Modules/HWIODxeDriver/HWIODxeDriver.inf
-  INF Binaries/gem/Modules/SmemDxe/SmemDxe.inf
-  INF Binaries/gem/Modules/RpmhDxe/RpmhDxe.inf
-  INF Binaries/gem/Modules/ClockDxe/ClockDxe.inf
-  INF Binaries/gem/Modules/PmicDxe/PmicDxe.inf
-  INF Binaries/gem/Modules/PmicGlinkDxe/PmicGlinkDxe.inf
-  INF Binaries/gem/Modules/GlinkDxe/GlinkDxe.inf
-  INF Binaries/gem/Modules/IPCCDxe/IPCCDxe.inf
-  INF Binaries/gem/Modules/NpaDxe/NpaDxe.inf
-  INF Binaries/gem/Modules/CmdDbDxe/CmdDbDxe.inf
-  INF Binaries/gem/Modules/ULogDxe/ULogDxe.inf
-  INF Binaries/gem/Modules/ScmDxeLA/ScmDxeLA.inf
-  INF Binaries/gem/Modules/TzDxeLA/TzDxeLA.inf
-  INF Binaries/gem/Modules/ShmBridgeDxe/ShmBridgeDxe.inf
-  INF Binaries/gem/Modules/QcomWDogDxe/QcomWDogDxe.inf
-  INF Binaries/gem/Modules/SPMI/SPMI.inf
-  INF Binaries/gem/Modules/GpiDxe/GpiDxe.inf
-  INF Binaries/gem/Modules/I2C/I2C.inf
-  INF Binaries/gem/Modules/DALTLMM/DALTLMM.inf
-  INF Binaries/gem/Modules/TsensDxe/TsensDxe.inf
-  INF Binaries/gem/Modules/HALIOMMU/HALIOMMU.inf
+  INF Binaries/liuqin/Modules/ChipInfo/ChipInfo.inf
+  INF Binaries/liuqin/Modules/PlatformInfoDxeDriver/PlatformInfoDxeDriver.inf
+  INF Binaries/liuqin/Modules/EnvDxe/EnvDxe.inf
+  INF Binaries/liuqin/Modules/DALSys/DALSys.inf
+  INF Binaries/liuqin/Modules/HWIODxeDriver/HWIODxeDriver.inf
+  INF Binaries/liuqin/Modules/SmemDxe/SmemDxe.inf
+  INF Binaries/liuqin/Modules/RpmhDxe/RpmhDxe.inf
+  INF Binaries/liuqin/Modules/ClockDxe/ClockDxe.inf
+  INF Binaries/liuqin/Modules/PmicDxe/PmicDxe.inf
+  INF Binaries/liuqin/Modules/PmicGlinkDxe/PmicGlinkDxe.inf
+  INF Binaries/liuqin/Modules/GlinkDxe/GlinkDxe.inf
+  INF Binaries/liuqin/Modules/IPCCDxe/IPCCDxe.inf
+  INF Binaries/liuqin/Modules/NpaDxe/NpaDxe.inf
+  INF Binaries/liuqin/Modules/CmdDbDxe/CmdDbDxe.inf
+  INF Binaries/liuqin/Modules/ULogDxe/ULogDxe.inf
+  INF Binaries/liuqin/Modules/ScmDxeLA/ScmDxeLA.inf
+  INF Binaries/liuqin/Modules/TzDxeLA/TzDxeLA.inf
+  INF Binaries/liuqin/Modules/ShmBridgeDxe/ShmBridgeDxe.inf
+  INF Binaries/liuqin/Modules/QcomWDogDxe/QcomWDogDxe.inf
+  INF Binaries/liuqin/Modules/SPMI/SPMI.inf
+  INF Binaries/liuqin/Modules/GpiDxe/GpiDxe.inf
+  INF Binaries/liuqin/Modules/I2C/I2C.inf
+  INF Binaries/liuqin/Modules/DALTLMM/DALTLMM.inf
+  INF Binaries/liuqin/Modules/TsensDxe/TsensDxe.inf
+  INF Binaries/liuqin/Modules/HALIOMMU/HALIOMMU.inf
 
 # --- the USB function stack itself ---
-  INF Binaries/gem/Modules/UsbPwrCtrlDxe/UsbPwrCtrlDxe.inf
-  INF Binaries/gem/Modules/UsbfnDwc3Dxe/UsbfnDwc3Dxe.inf
-  INF Binaries/gem/Modules/UsbConfigDxe/UsbConfigDxe.inf
-  INF Binaries/gem/Modules/UsbDeviceDxe/UsbDeviceDxe.inf
-  INF Binaries/gem/Modules/UsbInitDxe/UsbInitDxe.inf
+  INF Binaries/liuqin/Modules/UsbPwrCtrlDxe/UsbPwrCtrlDxe.inf
+  INF Binaries/liuqin/Modules/UsbfnDwc3Dxe/UsbfnDwc3Dxe.inf
+  INF Binaries/liuqin/Modules/UsbConfigDxe/UsbConfigDxe.inf
+  INF Binaries/liuqin/Modules/UsbDeviceDxe/UsbDeviceDxe.inf
+  INF Binaries/liuqin/Modules/UsbInitDxe/UsbInitDxe.inf
 
 # --- display chain: GOP + text console so BDS and the boot manager can draw ---
-  INF Binaries/gem/Modules/DisplayDxe/DisplayDxe.inf
-  INF Binaries/gem/Modules/FontDxe/FontDxe.inf
-  INF Binaries/gem/Modules/GraphicsConsoleDxe/GraphicsConsoleDxe.inf
-  INF Binaries/gem/Modules/ConPlatformDxe/ConPlatformDxe.inf
-  INF Binaries/gem/Modules/ConSplitterDxe/ConSplitterDxe.inf
-  INF Binaries/gem/Modules/EnglishDxe/EnglishDxe.inf
-  INF Binaries/gem/Modules/PrintDxe/PrintDxe.inf
-  INF Binaries/gem/Modules/FeatureEnablerDxe/FeatureEnablerDxe.inf
+  INF Binaries/liuqin/Modules/DisplayDxe/DisplayDxe.inf
+  INF Binaries/liuqin/Modules/FontDxe/FontDxe.inf
+  INF Binaries/liuqin/Modules/GraphicsConsoleDxe/GraphicsConsoleDxe.inf
+  INF Binaries/liuqin/Modules/ConPlatformDxe/ConPlatformDxe.inf
+  INF Binaries/liuqin/Modules/ConSplitterDxe/ConSplitterDxe.inf
+  INF Binaries/liuqin/Modules/EnglishDxe/EnglishDxe.inf
+  INF Binaries/liuqin/Modules/PrintDxe/PrintDxe.inf
+  INF Binaries/liuqin/Modules/FeatureEnablerDxe/FeatureEnablerDxe.inf
