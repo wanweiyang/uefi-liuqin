@@ -106,6 +106,16 @@ READ_LOCK_STATUS   = TRUE
   # UniXNU
   INF UniXNUPkg/Application/UniXNU/UniXNU.inf
   INF UniXNUPkg/Driver/UniXNUDxe/UniXNUDxe.inf
+  # Payload integration (UniXNU docs/porting/uefi-firmware.md "Required integration"):
+  # UniXNURamDiskDxe publishes the FDT initrd (boot.img UNXNFAT1 payload) as a
+  # BlockIo device, DiskIoDxe + EnglishDxe + FAT expose \EFI\UniXNU\unixnu.toml,
+  # and DarwinBoot is the XNU loader.  These were in gem.dsc [Components] but
+  # never in the FDF, so the menu fell back to "no boot entry found".
+  INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
+  INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
+  INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
+  INF FatPkg/EnhancedFatDxe/Fat.inf
+  INF DarwinBootPkg/Driver/DarwinBoot.inf
 
   # IORT DT
   INF QcomPkg/Drivers/IortDtDxe/IortDtDxe.inf
