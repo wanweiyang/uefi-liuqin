@@ -24,7 +24,6 @@
 #include <Library/PrintLib.h>
 #include <Library/SerialPortLib.h>
 #include <Library/UefiBootServicesTableLib.h>
-#include <Library/UefiRuntimeServicesTableLib.h>
 #include <Protocol/BlockIo.h>
 #include <Protocol/Decompress.h>
 #include <Protocol/DevicePath.h>
@@ -36,6 +35,7 @@
 #define GEM_SCAN_BASE       0xA8000000ULL
 #define GEM_SCAN_SIZE       0x10000000ULL
 #define GEM_MAX_PAYLOAD     (256ULL * 1024 * 1024)
+#define GEM_MAX_INITRD      (512ULL * 1024 * 1024)
 
 STATIC
 VOID
@@ -67,23 +67,6 @@ ReadCell (
   return (UINT64)Fdt32ToCpu (ReadUnaligned32 (Value));
 }
 
-
-STATIC
-VOID
-WaitReset (
-  VOID
-  )
-{
-  UINTN  Index;
-
-  Out ("auto reset in 150s\n");
-  for (Index = 0; Index < 150; Index++) {
-    gBS->Stall (1000000);
-  }
-
-  gRT->ResetSystem (EfiResetWarm, EFI_SUCCESS, 0, NULL);
-  CpuDeadLoop ();
-}
 
 #pragma pack(1)
 typedef struct {
@@ -270,6 +253,7 @@ STATIC
 BOOLEAN
 CheckPackedAt (
   IN  UINT64  Addr,
+  IN  UINT64  Bound,
   OUT UINT64  *Span
   )
 {
@@ -301,7 +285,7 @@ CheckPackedAt (
     Offset = ReadUnaligned32 ((CONST UINT32 *)(Raw + GEM_PACKED_HEADER + Index * 8));
     Length = ReadUnaligned32 ((CONST UINT32 *)(Raw + GEM_PACKED_HEADER + Index * 8 + 4));
     if ((Offset < GEM_PACKED_HEADER + (UINT64)Count * 8) || (Length < 8) ||
-        ((UINT64)Offset + Length > GEM_MAX_PAYLOAD) || (Addr + Offset + Length > GEM_SCAN_BASE + GEM_SCAN_SIZE))
+        ((UINT64)Offset + Length > GEM_MAX_PAYLOAD) || (Addr + Offset + Length > Bound))
     {
       return FALSE;
     }
@@ -313,6 +297,31 @@ CheckPackedAt (
 
   *Span = End;
   return TRUE;
+}
+
+#define GEM_MAGIC_LE  0x315441464E584E55ULL   // "UNXNFAT1" little-endian
+
+STATIC
+UINT64
+FindPackedIn (
+  IN UINT64  RegionStart,
+  IN UINT64  RegionEnd
+  )
+{
+  UINT64  Addr;
+  UINT64  Span;
+
+  if ((RegionEnd <= RegionStart) || (RegionEnd - RegionStart < GEM_PACKED_HEADER)) {
+    return 0;
+  }
+
+  for (Addr = RegionStart; Addr + GEM_PACKED_HEADER <= RegionEnd; Addr += 4) {
+    if ((ReadUnaligned64 ((CONST UINT64 *)(UINTN)Addr) == GEM_MAGIC_LE) && CheckPackedAt (Addr, RegionEnd, &Span)) {
+      return Addr;
+    }
+  }
+
+  return 0;
 }
 
 STATIC
@@ -446,15 +455,22 @@ GemPayloadProbeDxeEntry (
       }
 
       Out ("chosen initrd=0x%lx..0x%lx\n", Start, End);
-      if ((Start == 0) || (End <= Start) || (End - Start > GEM_MAX_PAYLOAD)) {
-        Start = 0;
-        End   = 0;
-      } else if (CompareMem ((CONST VOID *)(UINTN)Start, "UNXNFAT1", 8) != 0) {
-        Out ("chosen start not UNXNFAT1\n");
-        Start = 0;
-        End   = 0;
+      if ((Start != 0) && (End > Start) && (End - Start <= GEM_MAX_INITRD)) {
+        UINT64  Hit = FindPackedIn (Start, End);
+
+        if (Hit != 0) {
+          Out ("found UNXNFAT1 in initrd at 0x%lx\n", Hit);
+          Start  = Hit;
+          Source = "chosen";
+        } else {
+          Out ("no UNXNFAT1 in chosen initrd\n");
+          Start = 0;
+          End   = 0;
+        }
       } else {
-        Source = "chosen";
+        Out ("chosen range unusable\n");
+        Start = 0;
+        End   = 0;
       }
     }
   }
@@ -462,7 +478,7 @@ GemPayloadProbeDxeEntry (
   // 3. scan the Kernel window
   if (Start == 0) {
     for (Addr = GEM_SCAN_BASE; Addr + GEM_PACKED_HEADER < GEM_SCAN_BASE + GEM_SCAN_SIZE; Addr += 0x1000) {
-      if (CheckPackedAt (Addr, &Span)) {
+      if (CheckPackedAt (Addr, GEM_SCAN_BASE + GEM_SCAN_SIZE, &Span)) {
         Start  = Addr;
         End    = Addr + Span;
         Source = "scan";
@@ -473,7 +489,7 @@ GemPayloadProbeDxeEntry (
 
   if (Start == 0) {
     Out ("PAYLOAD NOT FOUND\n");
-    WaitReset ();
+    CpuDeadLoop ();
   }
 
   Out ("payload=%a 0x%lx..0x%lx\n", Source, Start, End);
@@ -482,7 +498,7 @@ GemPayloadProbeDxeEntry (
   Out ("publish=%r\n", Status);
 
   if (EFI_ERROR (Status)) {
-    WaitReset ();
+    CpuDeadLoop ();
   }
 
   Out ("=== continue boot ===\n");
