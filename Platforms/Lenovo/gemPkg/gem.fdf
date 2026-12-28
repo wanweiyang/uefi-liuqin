@@ -116,6 +116,8 @@ READ_LOCK_STATUS   = TRUE
   INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
   INF FatPkg/EnhancedFatDxe/Fat.inf
   INF DarwinBootPkg/Driver/DarwinBoot.inf
+  # Temporary diagnostic: print the FDT /chosen facts to the screen and halt.
+  INF gemPkg/Drivers/GemPayloadProbeDxe/GemPayloadProbeDxe.inf
 
   # IORT DT
   INF QcomPkg/Drivers/IortDtDxe/IortDtDxe.inf
