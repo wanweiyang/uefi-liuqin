@@ -150,6 +150,7 @@
   gemPkg/Drivers/GemBootMemoryDxe/GemBootMemoryDxe.inf
   UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
   gemPkg/Drivers/GemKeyInputDxe/GemKeyInputDxe.inf
+  gemPkg/Drivers/GemPayloadProbeDxe/GemPayloadProbeDxe.inf
   DarwinBootPkg/Driver/DarwinBoot.inf
 
 [LibraryClasses]
