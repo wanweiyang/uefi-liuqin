@@ -25,7 +25,6 @@
   SerialPortLib
   UefiBootServicesTableLib
   UefiDriverEntryPoint
-  UefiRuntimeServicesTableLib
 
 [Guids]
   gSiliciumEntryArgHobGuid                      ## CONSUMES
