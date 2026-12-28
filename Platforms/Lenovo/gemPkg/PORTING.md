@@ -1,13 +1,24 @@
 # gemPkg — Lenovo ThinkBook Plus Gen 5 Hybrid Tab (TB610FU / gem, SM8475)
 
-状态：**脚手架（2026-12-27）**。由 `uefi-liuqin`（AFRIOR/uefi-liuqin，Mu-Silicium fork）的
+状态：**2026-12-28 实机已进入 UniXNU 启动菜单**（BootShim → SEC → DXE → 标准 BdsDxe → BDS → UniXNU）；
+macOS/XNU 内核与安装尚未验证。最初（2026-12-27）由 `uefi-liuqin`（AFRIOR/uefi-liuqin，Mu-Silicium fork）的
 `Platforms/Xiaomi/liuqinPkg` 整体复制并重命名而来（liuqin = 小米平板 6 Pro，同为 SM8475 + WaipioPkg 家族）。
+完整证据、照片、日志与构建/刷入方法见
+https://github.com/wanweiyang/UniXNU-gem/blob/main/docs/02-uefi-bringup-2026-12-28.md
 
 ## 已做的改动
 
 - 名称/标识：`liuqin → gem`、`Liuqin → Gem`、`LIUQIN → GEM`、`Xiaomi → Lenovo`（目录 `Platforms/Lenovo/gemPkg`）
 - `gem.dsc`：`PLATFORM_NAME = gem`，新 `PLATFORM_GUID`，SMBIOS = Lenovo / ThinkBook Plus Gen 5 Tab / TB610FU / TB610FU_ROW
-- 帧缓冲 PCD 沿用 liuqin 的 1800×2880×32（与 gem 实际分辨率一致），`FontScale 3`
+- **帧缓冲几何已修正为 2880×1800×32**（liuqin 原始 1800×2880 是错的；证据是
+  `elants_spi` 的 `lcm_resolution=<2880 1800>` 与 Dual Samsung 1440×1800×2 panel，以及
+  SEC 色带横向错位照片）。`Sec.c` 的 stride/半屏/hex 布局也改用 `PcdFrameBufferWidth/Height`。
+- 拉起 BDS：`Include/DXE.inc` 与 `Include/APRIORI.inc` 加入标准 `BdsDxe.inf`
+  （原固件只有 QcomBds，DxeCore 会报 `BdsArch Protocol not present!!`）。
+- 暂为 bring-up 绕过/禁用：`PlatformSecLib/PlatformSec.c` 的 `ArmSmmuDetach(MdpStreams…)`
+  （不改会在 stage0 后卡住）；诊断驱动 `GemIntfProbeDxe`（`MmioRead32(0xAE36000+0xAC)`
+  访问未映射地址 0xAE360AC → ArmCpuDxe Data Abort）与 `GemDxeProbeDxe`（旧 1800 几何）
+  已从 DSC/FDF 移除。后续需要恢复/实现正确的 SMMU detach，并重新评估这些诊断驱动。
 - `FdtBlob/gem.dtb` = 官方固件里的基础 DTB「CapeP SoC」（见 FdtBlob/Source.txt）；板级 overlay（dtbo #16）尚未合并
 - `gem.dsc` 中原样保留 liuqin 的开关：`USE_CUSTOM_DISPLAY_DRIVER = 0`、`GEM_VENDOR_HW = 0`、`GEM_VENDOR_USB = 0`、`GEM_USB_DEVICE = 0`、`GEM_BOOT_GUARD = 0`，并用 `# BISECT-OFF GemDispccDxe / GemConsoleDxe` 保持关闭（liuqin 原样）
 

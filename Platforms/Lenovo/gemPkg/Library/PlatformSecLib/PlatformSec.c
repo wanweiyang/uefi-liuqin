@@ -19,6 +19,11 @@ PlatformInitialize ()
   // Set MDP SIDs
   CONST UINT16 MdpStreams[] = { 0x1C00, 0x1C01, 0x1C03, 0x1C04, 0x2801, 0x2C01 };
 
-  // Detach IOMMU Domains
-  ArmSmmuDetach (MdpStreams, ARRAY_SIZE (MdpStreams));
+  // gem bring-up: the first geometry-fixed SEC boot stopped right after
+  // stage 0 ("00 00000000") and never painted stage 1.  That puts the stall
+  // between SecBand(0)/SecHold(2) and SecBand(1), where the only work is
+  // ArmSmmuDetach below.  Bypass it for this diagnostic build to see whether
+  // the rest of SEC can proceed; restore it once the SMMU base/sequence has
+  // been verified against the stock UEFI driver.
+  (VOID)MdpStreams;
 }

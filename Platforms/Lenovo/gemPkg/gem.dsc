@@ -77,13 +77,14 @@
   #
   # Simple Frame Buffer
   #
-  # Active size from the stock N81A panel XML (HorizontalActive 1800,
-  # VerticalActive 2880). Without these the DEBUG frame-buffer log draws
-  # nothing after SEC clears "Display Reserved", leaving a black screen.
-  # ABL's scan-out stride is assumed equal to the width; unverified.
+  # gem uses the Dual Samsung wqxga panel at 2880x1800 (1440x1800 per DSI
+  # link), unlike liuqin's 1800x2880 portrait panel.  The first boot probe
+  # showed SEC's "right half" bands across the full landscape panel and
+  # unreadable hex text, which is consistent with a 1800-stride write into
+  # a 2880-wide scanout.  Use the landscape geometry for this board.
   #
-  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth|1800
-  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|2880
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth|2880
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|1800
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth|32
   # Scale 3 gives 56 lines. The log wraps, so the screen always shows the
   # newest lines; the platform debug level is left unchanged.
@@ -136,8 +137,11 @@
   UniXNUPkg/Driver/UniXNUDxe/UniXNUDxe.inf
   gemPkg/Drivers/GemDisplayDepexDxe/GemDisplayDepexDxe.inf
   gemPkg/Drivers/GemGopLogDxe/GemGopLogDxe.inf
-  gemPkg/Drivers/GemDxeProbeDxe/GemDxeProbeDxe.inf
-  gemPkg/Drivers/GemIntfProbeDxe/GemIntfProbeDxe.inf
+# BISECT-OFF diagnostic probes: GemIntfProbeDxe does MmioRead32(0xAE36000+0xAC)
+# and caused an ArmCpuDxe data abort (FAR=0xAE360AC) because that DPU INTF block
+# is not mapped. They are development probes, not part of the boot path.
+# BISECT-OFF GemDxeProbeDxe
+# BISECT-OFF GemIntfProbeDxe
 # BISECT-OFF GemDispccDxe
 # BISECT-OFF GemConsoleDxe
 !if $(GEM_USB_DEVICE) == 1
@@ -160,4 +164,3 @@
 #
 [BuildOptions]
   *_CLANGPDB_AARCH64_CC_FLAGS = -Wno-format -Wno-incompatible-pointer-types
-

@@ -84,7 +84,7 @@ READ_LOCK_STATUS   = TRUE
 !include Include/VENDOR_USB.inc
 !endif
 
-  INF gemPkg/Drivers/GemDxeProbeDxe/GemDxeProbeDxe.inf
+# BISECT-OFF GemDxeProbeDxe (diagnostic; wrong 1800px geometry)
 # BISECT-OFF GemDispccDxe
 # BISECT-OFF GemConsoleDxe
 !if $(GEM_USB_DEVICE) == 1

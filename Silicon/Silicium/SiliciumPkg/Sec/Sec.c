@@ -18,6 +18,9 @@
 
 #include "Sec.h"
 
+#define SEC_FB_WIDTH   FixedPcdGet32 (PcdFrameBufferWidth)
+#define SEC_FB_HEIGHT  FixedPcdGet32 (PcdFrameBufferHeight)
+
 // First argument (x0) of the previous stage, saved by ModuleEntryPoint.S
 extern UINT64  gSecEntryArg0;
 
@@ -188,7 +191,7 @@ STATIC CONST UINT8  mHexFont[16][7] = {
 
 #define LOG_SCALE   6
 #define LOG_X0      40
-#define LOG_Y0      2200
+#define LOG_Y0      (SEC_FB_HEIGHT - (8 * LOG_LINE))
 #define LOG_LINE    60
 
 STATIC
@@ -215,7 +218,7 @@ SecLogHex (
   // 每行先清一块底色，避免和上一次的痕迹混淆
   for (Y = Row; Y < Row + (7 * LOG_SCALE) + 4; Y++) {
     for (Col = X; Col < X + (11 * 6 * LOG_SCALE); Col++) {
-      Fb[(Y * 1800) + Col] = 0xFF101010;
+      Fb[(Y * SEC_FB_WIDTH) + Col] = 0xFF101010;
     }
   }
 
@@ -228,7 +231,7 @@ SecLogHex (
         if ((Bits >> (4 - Col)) & 1) {
           for (UINTN Sy = 0; Sy < LOG_SCALE; Sy++) {
             for (UINTN Sx = 0; Sx < LOG_SCALE; Sx++) {
-              Fb[(((Row + (Y * LOG_SCALE)) + Sy) * 1800) + X + (Col * LOG_SCALE) + Sx] = 0xFFFFFFFF;
+              Fb[(((Row + (Y * LOG_SCALE)) + Sy) * SEC_FB_WIDTH) + X + (Col * LOG_SCALE) + Sx] = 0xFFFFFFFF;
             }
           }
         }
@@ -249,7 +252,7 @@ SecLogHex (
         if ((Bits >> (4 - Col)) & 1) {
           for (UINTN Sy = 0; Sy < LOG_SCALE; Sy++) {
             for (UINTN Sx = 0; Sx < LOG_SCALE; Sx++) {
-              Fb[(((Row + (Y * LOG_SCALE)) + Sy) * 1800) + X + (Col * LOG_SCALE) + Sx] = 0xFFFFC000;
+              Fb[(((Row + (Y * LOG_SCALE)) + Sy) * SEC_FB_WIDTH) + X + (Col * LOG_SCALE) + Sx] = 0xFFFFC000;
             }
           }
         }
@@ -275,13 +278,13 @@ SecBand (
 
   Fb = (volatile UINT32 *)(UINTN)0xB8000000ULL;
   // Index 0..19 画在左半屏（粗粒度里程碑），20..39 画在右半屏（SecEntry 内部步骤）。
-  Y0 = 1200 + (70 * (Index % 20));
-  X0 = (Index >= 20) ? 900 : 0;
-  X1 = (Index >= 20) ? 1800 : 900;
+  Y0 = (SEC_FB_HEIGHT / 8) + (70 * (Index % 20));
+  X0 = (Index >= 20) ? (SEC_FB_WIDTH / 2) : 0;
+  X1 = (Index >= 20) ? SEC_FB_WIDTH : (SEC_FB_WIDTH / 2);
 
   for (Y = Y0; Y < Y0 + 50; Y++) {
     for (X = X0; X < X1; X++) {
-      Fb[(Y * 1800) + X] = Color;
+      Fb[(Y * SEC_FB_WIDTH) + X] = Color;
     }
   }
 }

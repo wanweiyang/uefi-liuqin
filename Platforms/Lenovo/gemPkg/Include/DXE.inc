@@ -9,7 +9,10 @@
   INF MdeModulePkg/Universal/Console/ConSplitterDxe/ConSplitterDxe.inf
   INF MdeModulePkg/Universal/Console/GraphicsConsoleDxe/GraphicsConsoleDxe.inf
   INF SiliciumPkg/Drivers/SimpleFbDxe/SimpleFbDxe.inf
-  INF gemPkg/Drivers/GemIntfProbeDxe/GemIntfProbeDxe.inf
+# BISECT-OFF GemIntfProbeDxe (diagnostic; MmioRead32 at unmapped 0xAE360AC caused data abort)
+# The vendor QcomBds does not install gEfiBdsArchProtocolGuid.  Include the
+# standard EDK2 BDS driver so DxeCore can hand off to BDS after dispatch.
+  INF MdeModulePkg/Universal/BdsDxe/BdsDxe.inf
 
   INF MdeModulePkg/Universal/PCD/Dxe/Pcd.inf
   INF MdeModulePkg/Universal/ReportStatusCodeRouter/RuntimeDxe/ReportStatusCodeRouterRuntimeDxe.inf

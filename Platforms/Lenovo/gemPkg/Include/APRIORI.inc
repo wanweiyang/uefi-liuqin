@@ -51,6 +51,7 @@ APRIORI DXE {
   INF Binaries/liuqin/Modules/ICBDxe/ICBDxe.inf
   INF Binaries/liuqin/Modules/SmemDxe/SmemDxe.inf
   INF Binaries/liuqin/Modules/QcomBds/QcomBds.inf
+  INF MdeModulePkg/Universal/BdsDxe/BdsDxe.inf
   INF Binaries/liuqin/Modules/QcomChargerApp/QcomChargerApp.inf
   INF Binaries/liuqin/Modules/MiTokenDxe/MiTokenDxe.inf
   INF Binaries/liuqin/Modules/SimpleTextInOutSerial/SimpleTextInOutSerial.inf
