@@ -20,13 +20,20 @@
   DebugLib
   FdtLib
   HobLib
+  MemoryAllocationLib
   PrintLib
   SerialPortLib
   UefiBootServicesTableLib
   UefiDriverEntryPoint
+  UefiRuntimeServicesTableLib
 
 [Guids]
   gSiliciumEntryArgHobGuid                      ## CONSUMES
+
+[Protocols]
+  gEfiBlockIoProtocolGuid                       ## PRODUCES
+  gEfiDevicePathProtocolGuid                    ## PRODUCES
+  gEfiDecompressProtocolGuid                    ## SOMETIMES_CONSUMES
 
 [Depex]
   TRUE
