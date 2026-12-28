@@ -7,9 +7,17 @@
  * extracted from official firmware TB610FU_ROW_OPEN_USER_Q00002.0_V_ZUI_17.1.079_ST_250513/image/uefi.elf
  * (see gem-port/dump/fw-uefi/uefiplat_from_uefi_elf.txt, 2026-12-27).
  *
- * Two deliberate deviations, same policy as UniXNU-asphalt / liuqin:
- *   - the stock "Kernel" 0xA8000000 + 0x10000000 window is NOT reserved (DarwinBoot needs that RAM)
+ * One deliberate deviation, same policy as UniXNU-asphalt / liuqin:
  *   - stock HobOption AddDynamicMem (TZ STATS / TZApps / HYP Reserved) is emitted as AddMem
+ *
+ * The stock "Kernel" window 0xA8000000 + 0x10000000 is kept as Reserved
+ * (WRITE_BACK_XN).  ABL loads the boot image's appended FDT at 0xB4D2A000 and
+ * the boot.img UNXNFAT1 ramdisk inside this window and hands the FDT address in
+ * x0 (entry-arg HOB).  Dropping the descriptor left the window out of the SEC
+ * translation tables, so UniXNURamDiskDxe's FdtCheckHeader() faulted with a
+ * second-level translation fault at FAR=0xB4D2A000 (ELR=0xFEE994A0, LR=0xFEE980AC,
+ * ESR=0x96000006) on the first payload-aware build.  Reserved keeps UEFI from
+ * allocating over the FDT/ramdisk while they are in use.
  */
 
 STATIC
@@ -38,7 +46,7 @@ gMemoryDescriptor[] = {
   {"Sched Heap",0xA76D9000,0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
   {"FV Region",0xA7AD9000,0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
   {"UEFI RESV",0xA7ED9000,0x00127000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
-  // {"Kernel", 0xA8000000, 0x10000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},  // dropped: payload RAM (liuqin/asphalt policy)
+  {"Kernel",0xA8000000,0x10000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
   {"Display Reserved",0xB8000000,0x02B00000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH_XN},
   {"OEM VM",0xBB000000,0x05000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
   {"MTE Reserved",0xC0000000,0x20000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
