@@ -1,10 +1,11 @@
 /** @file
   gem payload discovery probe (diagnostic, temporary).
 
-  Prints the entry-argument FDT address, the /chosen properties, the 0xA70FF000
-  mailbox and the packed payload header facts to the UEFI console (which is the
-  boot framebuffer, since gem has no serial console), then halts so the screen
-  keeps the text for a photo.
+  Writes plain ASCII to the DEBUG frame-buffer console (SiliciumPkg
+  FrameBufferSerialPortLib, the same renderer the UEFI DEBUG log uses), clears
+  the screen first, prints the entry-argument FDT facts, the /chosen properties,
+  the 0xA70FF000 mailbox and a scan of the Kernel window for the UNXNFAT1
+  payload, then halts so the screen keeps the text.
 
   SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
@@ -15,35 +16,29 @@
 #include <Library/DebugLib.h>
 #include <Library/FdtLib.h>
 #include <Library/HobLib.h>
-#include <Library/MemoryAllocationLib.h>
 #include <Library/PrintLib.h>
+#include <Library/SerialPortLib.h>
 #include <Library/UefiBootServicesTableLib.h>
-#include <Protocol/Decompress.h>
-#include <Protocol/SimpleTextOut.h>
 
 #define GEM_MAILBOX_ADDR    0xA70FF000ULL
 #define GEM_PACKED_HEADER   24U
-
-STATIC EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL  *mOut;
+#define GEM_SCAN_BASE       0xA8000000ULL
+#define GEM_SCAN_SIZE       0x10000000ULL
 
 STATIC
 VOID
-Print (
-  IN CONST CHAR16  *Format,
+Out (
+  IN CONST CHAR8  *Format,
   ...
   )
 {
   VA_LIST  Marker;
-  CHAR16   Buffer[300];
-
-  if (mOut == NULL) {
-    return;
-  }
+  CHAR8    Buffer[300];
 
   VA_START (Marker, Format);
-  UnicodeVSPrint (Buffer, sizeof (Buffer), Format, Marker);
+  AsciiVSPrint (Buffer, sizeof (Buffer), Format, Marker);
   VA_END (Marker);
-  mOut->OutputString (mOut, Buffer);
+  SerialPortWrite ((UINT8 *)Buffer, AsciiStrLen (Buffer));
 }
 
 STATIC
@@ -90,78 +85,65 @@ GemPayloadProbeDxeEntry (
   IN EFI_SYSTEM_TABLE  *SystemTable
   )
 {
-  EFI_HOB_GUID_TYPE        *Hob;
-  UINT64                   Dtb;
-  VOID                     *Fdt;
-  CHAR8                    Text[80];
-  INT32                    Len;
-  CONST VOID               *Value;
-  INT32                    Chosen;
-  INT32                    PropOffset;
-  INT32                    PropLen;
-  INT32                    Index;
-  CONST FDT_PROPERTY       *Prop;
-  CONST CHAR8              *Name;
-  CONST UINT64             *Mailbox;
-  CONST UINT8              *Raw;
-  UINT64                   Start;
-  UINT64                   End;
-  EFI_DECOMPRESS_PROTOCOL  *Decompress;
-  EFI_STATUS               Status;
-  UINT32                   DestBytes;
-  UINT32                   ScratchBytes;
+  EFI_HOB_GUID_TYPE   *Hob;
+  UINT64              Dtb;
+  VOID                *Fdt;
+  CHAR8               Text[80];
+  INT32               Len;
+  CONST VOID          *Value;
+  INT32               Chosen;
+  INT32               PropOffset;
+  INT32               PropLen;
+  INT32               Index;
+  CONST FDT_PROPERTY  *Prop;
+  CONST CHAR8         *Name;
+  CONST UINT64        *Mailbox;
+  UINT64              Start;
+  UINT64              End;
+  UINT64              Addr;
+  UINT32              Found;
 
-  mOut = gST->ConOut;
-  if (mOut == NULL) {
-    UINTN       Count;
-    EFI_HANDLE  *Handles;
-
-    Count   = 0;
-    Handles = NULL;
-    if (!EFI_ERROR (gBS->LocateHandleBuffer (ByProtocol, &gEfiSimpleTextOutProtocolGuid, NULL, &Count, &Handles)) && (Count > 0)) {
-      gBS->HandleProtocol (Handles[0], &gEfiSimpleTextOutProtocolGuid, (VOID **)&mOut);
-      FreePool (Handles);
-    }
-  }
-
-  Print (L"=== GEMPROBE payload ===\r\n");
+  SerialPortWrite ((UINT8 *)"\f", 1);
+  Out ("=== GEMPROBE payload ===\n");
 
   Hob = GetFirstGuidHob (&gSiliciumEntryArgHobGuid);
   if (Hob == NULL) {
-    Print (L"no entry-arg HOB\r\n");
+    Out ("no entry-arg HOB\n");
     CpuDeadLoop ();
   }
 
   Dtb = ReadUnaligned64 ((CONST UINT64 *)GET_GUID_HOB_DATA (Hob));
-  Print (L"dtb=0x%lx hob=%u\r\n", Dtb, (UINT32)GET_GUID_HOB_DATA_SIZE (Hob));
+  Out ("dtb=0x%lx hob=%u\n", Dtb, (UINT32)GET_GUID_HOB_DATA_SIZE (Hob));
 
   if ((Dtb == 0) || ((Dtb & 3) != 0) || (FdtCheckHeader ((VOID *)(UINTN)Dtb) != 0)) {
-    Print (L"FdtCheckHeader failed\r\n");
+    Out ("FdtCheckHeader failed, first8=%02x%02x%02x%02x%02x%02x%02x%02x\n",
+      ((CONST UINT8 *)(UINTN)Dtb)[0], ((CONST UINT8 *)(UINTN)Dtb)[1], ((CONST UINT8 *)(UINTN)Dtb)[2], ((CONST UINT8 *)(UINTN)Dtb)[3],
+      ((CONST UINT8 *)(UINTN)Dtb)[4], ((CONST UINT8 *)(UINTN)Dtb)[5], ((CONST UINT8 *)(UINTN)Dtb)[6], ((CONST UINT8 *)(UINTN)Dtb)[7]);
     CpuDeadLoop ();
   }
 
   Fdt = (VOID *)(UINTN)Dtb;
-  Print (L"fdt ok total=%u ver=%u\r\n", (UINT32)FdtTotalSize (Fdt), (UINT32)FdtVersion (Fdt));
+  Out ("fdt ok total=%u ver=%u\n", (UINT32)FdtTotalSize (Fdt), (UINT32)FdtVersion (Fdt));
 
   Len   = 0;
   Value = FdtGetProp (Fdt, 0, "model", &Len);
   if (Value != NULL) {
     CopyAscii (Text, sizeof (Text), Value, (UINTN)Len);
-    Print (L"model=%a\r\n", Text);
+    Out ("model=%a\n", Text);
   }
 
   Len   = 0;
   Value = FdtGetProp (Fdt, 0, "compatible", &Len);
   if (Value != NULL) {
     CopyAscii (Text, sizeof (Text), Value, (UINTN)Len);
-    Print (L"compat=%a\r\n", Text);
+    Out ("compat=%a\n", Text);
   }
 
   Chosen = FdtPathOffset (Fdt, "/chosen");
   if (Chosen < 0) {
-    Print (L"no /chosen node\r\n");
+    Out ("no /chosen node\n");
   } else {
-    Print (L"/chosen off=0x%x:\r\n", Chosen);
+    Out ("/chosen off=0x%x:\n", Chosen);
     PropOffset = FdtFirstPropertyOffset (Fdt, Chosen);
     while (PropOffset >= 0) {
       PropLen = 0;
@@ -173,19 +155,19 @@ GemPayloadProbeDxeEntry (
         }
 
         if (PropLen == 4) {
-          Print (L" %a len=4 val=0x%x\r\n", Name, Fdt32ToCpu (ReadUnaligned32 (Prop->Data)));
+          Out ("%a len=4 val=0x%x\n", Name, Fdt32ToCpu (ReadUnaligned32 (Prop->Data)));
         } else if (PropLen == 8) {
-          Print (L" %a len=8 val=0x%lx\r\n", Name, Fdt64ToCpu (ReadUnaligned64 (Prop->Data)));
+          Out ("%a len=8 val=0x%lx\n", Name, Fdt64ToCpu (ReadUnaligned64 (Prop->Data)));
         } else if ((PropLen > 0) && (PropLen <= 16)) {
-          Print (L" %a len=%d ", Name, PropLen);
+          Out ("%a len=%u ", Name, PropLen);
           for (Index = 0; Index < PropLen; Index++) {
-            Print (L"%02x", Prop->Data[Index]);
+            Out ("%02x", Prop->Data[Index]);
           }
 
-          Print (L"\r\n");
+          Out ("\n");
         } else {
           CopyAscii (Text, sizeof (Text), (CONST UINT8 *)Prop->Data, (UINTN)((PropLen > 0) ? PropLen : 0));
-          Print (L" %a len=%d text=%a\r\n", Name, PropLen, Text);
+          Out ("%a len=%u text=%a\n", Name, PropLen, Text);
         }
       }
 
@@ -194,71 +176,63 @@ GemPayloadProbeDxeEntry (
   }
 
   Mailbox = (CONST UINT64 *)(UINTN)GEM_MAILBOX_ADDR;
-  Print (L"mbox: 0x%lx 0x%lx 0x%lx\r\n", Mailbox[0], Mailbox[1], Mailbox[2]);
+  Out ("mbox: 0x%lx 0x%lx 0x%lx\n", Mailbox[0], Mailbox[1], Mailbox[2]);
 
   Start = 0;
   End   = 0;
-  Raw   = NULL;
   if (Chosen >= 0) {
     Len   = 0;
     Value = FdtGetProp (Fdt, Chosen, "linux,initrd-start", &Len);
     if (Value != NULL) {
       Start = ReadCell (Value, Len);
-      Print (L"initrd-start len=%d 0x%lx\r\n", Len, Start);
+      Out ("initrd-start len=%d 0x%lx\n", Len, Start);
     } else {
-      Print (L"no linux,initrd-start\r\n");
+      Out ("no linux,initrd-start\n");
     }
 
     Len   = 0;
     Value = FdtGetProp (Fdt, Chosen, "linux,initrd-end", &Len);
     if (Value != NULL) {
       End = ReadCell (Value, Len);
-      Print (L"initrd-end len=%d 0x%lx\r\n", Len, End);
+      Out ("initrd-end len=%d 0x%lx\n", Len, End);
     } else {
-      Print (L"no linux,initrd-end\r\n");
+      Out ("no linux,initrd-end\n");
     }
   }
 
   if ((Start != 0) && (End > Start)) {
-    Print (L"initrd size=0x%lx\r\n", End - Start);
-    Raw = (CONST UINT8 *)(UINTN)Start;
-    Print (L"bytes@start: ");
-    for (Index = 0; Index < 16; Index++) {
-      Print (L"%02x", Raw[Index]);
-    }
+    Out ("initrd size=0x%lx\n", End - Start);
+    Out ("bytes@start=%02x%02x%02x%02x%02x%02x%02x%02x\n",
+      ((CONST UINT8 *)(UINTN)Start)[0], ((CONST UINT8 *)(UINTN)Start)[1],
+      ((CONST UINT8 *)(UINTN)Start)[2], ((CONST UINT8 *)(UINTN)Start)[3],
+      ((CONST UINT8 *)(UINTN)Start)[4], ((CONST UINT8 *)(UINTN)Start)[5],
+      ((CONST UINT8 *)(UINTN)Start)[6], ((CONST UINT8 *)(UINTN)Start)[7]);
+  }
 
-    Print (L"\r\n");
-    if (CompareMem ((CONST VOID *)Start, "UNXNFAT1", 8) == 0) {
-      Print (
-        L"UNXNFAT1 logical=0x%lx chunk=%u count=%u\r\n",
-        ReadUnaligned64 ((CONST UINT64 *)(Raw + 8)),
-        ReadUnaligned32 ((CONST UINT32 *)(Raw + 16)),
-        ReadUnaligned32 ((CONST UINT32 *)(Raw + 20))
+  Out ("scan 0x%lx..0x%lx for UNXNFAT1:\n", GEM_SCAN_BASE, GEM_SCAN_BASE + GEM_SCAN_SIZE);
+  Found = 0;
+  for (Addr = GEM_SCAN_BASE; Addr + 32 <= GEM_SCAN_BASE + GEM_SCAN_SIZE; Addr += 0x1000) {
+    CONST UINT8  *P = (CONST UINT8 *)(UINTN)Addr;
+
+    if (CompareMem (P, "UNXNFAT1", 8) == 0) {
+      Out ("FOUND UNXNFAT1 at 0x%lx logical=0x%lx chunk=%u count=%u\n",
+        Addr,
+        ReadUnaligned64 ((CONST UINT64 *)(P + 8)),
+        ReadUnaligned32 ((CONST UINT32 *)(P + 16)),
+        ReadUnaligned32 ((CONST UINT32 *)(P + 20))
         );
-    } else {
-      Print (L"not UNXNFAT1\r\n");
+      Found++;
+      if (Found >= 4) {
+        break;
+      }
     }
   }
 
-  Status = gBS->LocateProtocol (&gEfiDecompressProtocolGuid, NULL, (VOID **)&Decompress);
-  Print (L"decompress=%r\r\n", Status);
-  if (!EFI_ERROR (Status) && (Raw != NULL) && (CompareMem ((CONST VOID *)Start, "UNXNFAT1", 8) == 0)) {
-    UINT32  Count;
-    UINT32  Off;
-    UINT32  CLen;
-
-    Count = ReadUnaligned32 ((CONST UINT32 *)(Raw + 20));
-    if (Count > 0) {
-      Off          = ReadUnaligned32 ((CONST UINT32 *)(Raw + GEM_PACKED_HEADER));
-      CLen         = ReadUnaligned32 ((CONST UINT32 *)(Raw + GEM_PACKED_HEADER + 4));
-      DestBytes    = 0;
-      ScratchBytes = 0;
-      Status       = Decompress->GetInfo (Decompress, (VOID *)(Raw + Off), CLen, &DestBytes, &ScratchBytes);
-      Print (L"chunk0 off=%u len=%u info=%r dest=%u scr=%u\r\n", Off, CLen, Status, DestBytes, ScratchBytes);
-    }
+  if (Found == 0) {
+    Out ("no UNXNFAT1 in scan window\n");
   }
 
-  Print (L"=== end ===\r\n");
+  Out ("=== end ===\n");
   CpuDeadLoop ();
   return EFI_SUCCESS;
 }
